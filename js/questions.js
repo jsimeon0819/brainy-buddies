@@ -1,5 +1,6 @@
 /* =========================================================
    Brainy Buddies — Question Bank + Lessons
+   Covers Kindergarten through Grade 6.
    Math = procedurally generated (endless practice)
    English & Science = curated per grade level
    Every raw question stores the CORRECT answer as options[0];
@@ -57,7 +58,8 @@
 
   function mcqNumber(text, correct, spread, explanation, opts) {
     opts = opts || {};
-    const distractors = numDistractors(correct, 3, spread, opts.allowNegative);
+    const count = opts.count || 3;
+    const distractors = numDistractors(correct, count, spread, opts.allowNegative);
     return finalize({
       text,
       options: [String(correct)].concat(distractors.map(String)),
@@ -68,6 +70,200 @@
   // ================= MATH GENERATORS =================
   // Each generator accepts an optional list of allowed "kinds" so a topic
   // can restrict practice to a subset of question types.
+
+  const OBJS = [
+    { e: "🍎", n: "apples" }, { e: "⭐", n: "stars" }, { e: "🐶", n: "puppies" },
+    { e: "🎈", n: "balloons" }, { e: "🐟", n: "fish" }, { e: "🚗", n: "toy cars" },
+  ];
+  const SHAPES = [
+    { e: "⚪", name: "circle" }, { e: "🔺", name: "triangle" }, { e: "🟦", name: "square" },
+    { e: "⭐", name: "star" }, { e: "❤️", name: "heart" },
+  ];
+
+  function gradeKMath(allowedKinds) {
+    const allKinds = ["countObjects", "moreOrLess", "numberAfter", "numberBefore", "shapeID", "pattern", "addWithin10", "subWithin10"];
+    const kinds = allowedKinds && allowedKinds.length ? allowedKinds : allKinds;
+    const kind = pick(kinds);
+    switch (kind) {
+      case "countObjects": {
+        const obj = pick(OBJS), n = randInt(2, 10);
+        return mcqNumber(`${obj.e.repeat(n)}\nHow many ${obj.n} are there?`, n, 2,
+          `Count them one by one — there are ${n}!`, { count: 2 });
+      }
+      case "moreOrLess": {
+        const obj = pick(OBJS);
+        let a = randInt(1, 8), b = randInt(1, 8);
+        while (b === a) b = randInt(1, 8);
+        const bigCount = Math.max(a, b), smallCount = Math.min(a, b);
+        return finalize({
+          text: "Which group has MORE?",
+          options: [obj.e.repeat(bigCount), obj.e.repeat(smallCount)],
+          explanation: `${bigCount} is more than ${smallCount}.`,
+        });
+      }
+      case "numberAfter": {
+        const n = randInt(1, 19);
+        return mcqNumber(`What number comes right after ${n}?`, n + 1, 2,
+          `After ${n} comes ${n + 1}.`, { count: 2 });
+      }
+      case "numberBefore": {
+        const n = randInt(2, 20);
+        return mcqNumber(`What number comes right before ${n}?`, n - 1, 2,
+          `Before ${n} comes ${n - 1}.`, { count: 2 });
+      }
+      case "shapeID": {
+        const target = pick(SHAPES);
+        const others = shuffle(SHAPES.filter(s => s !== target)).slice(0, 3);
+        return finalize({
+          text: `Which one is the ${target.name}?`,
+          options: [target.e, ...others.map(s => s.e)],
+          explanation: `${target.e} is a ${target.name}.`,
+        });
+      }
+      case "pattern": {
+        const colors = ["🔴", "🔵", "🟢", "🟡"];
+        const A = pick(colors);
+        let B = pick(colors);
+        while (B === A) B = pick(colors);
+        return finalize({
+          text: `What comes next? ${A}${B}${A}${B}___`,
+          options: [A, B],
+          explanation: `The pattern repeats ${A}${B}, so next is ${A}.`,
+        });
+      }
+      case "addWithin10": {
+        const a = randInt(1, 6), b = randInt(1, Math.max(1, 10 - a));
+        const q = mcqNumber(`${a} + ${b} = ?`, a + b, 2,
+          `Count all the dots together: ${a + b}!`, { count: 2 });
+        q.visual = { type: "dots", a, b, op: "+" };
+        return q;
+      }
+      case "subWithin10": {
+        const a = randInt(3, 10), b = randInt(1, a - 1);
+        const q = mcqNumber(`${a} − ${b} = ?`, a - b, 2,
+          `Start with ${a} and take away ${b} — ${a - b} left!`, { count: 2 });
+        q.visual = { type: "dots", a, b, op: "−" };
+        return q;
+      }
+    }
+  }
+
+  function gradeOneMath(allowedKinds) {
+    const allKinds = ["addWithin20", "subWithin20", "skipCounting", "compareNumbers100", "shapeSides", "measureLength", "tellTimeHour"];
+    const kinds = allowedKinds && allowedKinds.length ? allowedKinds : allKinds;
+    const kind = pick(kinds);
+    switch (kind) {
+      case "addWithin20": {
+        const a = randInt(1, 15), b = randInt(1, Math.max(1, 20 - a));
+        const q = mcqNumber(`${a} + ${b} = ?`, a + b, 3, `${a} + ${b} = ${a + b}.`, { count: 3 });
+        if (a + b <= 12) q.visual = { type: "dots", a, b, op: "+" };
+        return q;
+      }
+      case "subWithin20": {
+        const a = randInt(5, 20), b = randInt(1, a - 1);
+        return mcqNumber(`${a} − ${b} = ?`, a - b, 3, `${a} − ${b} = ${a - b}.`, { count: 3 });
+      }
+      case "skipCounting": {
+        const step = pick([2, 5, 10]);
+        const start = randInt(0, 4) * step;
+        const terms = [start + step, start + 2 * step, start + 3 * step];
+        const next = start + 4 * step;
+        return mcqNumber(`${terms.join(", ")}, ___?`, next, step, `Each time we add ${step} more: ${next - step} + ${step} = ${next}.`, { count: 3 });
+      }
+      case "compareNumbers100": {
+        let a = randInt(1, 99), b = randInt(1, 99);
+        while (b === a) b = randInt(1, 99);
+        const correct = Math.max(a, b), other = Math.min(a, b);
+        return finalize({
+          text: `Which number is greater: ${a} or ${b}?`,
+          options: [String(correct), String(other)],
+          explanation: `${correct} is greater than ${other}.`,
+        });
+      }
+      case "shapeSides": {
+        const shapes = [
+          { name: "triangle", sides: 3 }, { name: "square", sides: 4 },
+          { name: "rectangle", sides: 4 }, { name: "pentagon", sides: 5 }, { name: "hexagon", sides: 6 },
+        ];
+        const s = pick(shapes);
+        return mcqNumber(`How many sides does a ${s.name} have?`, s.sides, 2, `A ${s.name} has ${s.sides} sides.`, { count: 3 });
+      }
+      case "measureLength": {
+        const pairs = [
+          ["a pencil", "a bus"], ["an ant", "an elephant"], ["a book", "a house"], ["a shoe", "a car"],
+        ];
+        const [small, big] = pick(pairs);
+        return finalize({
+          text: "Which one is LONGER?",
+          options: [big, small],
+          explanation: `${big} is longer than ${small}.`,
+        });
+      }
+      case "tellTimeHour": {
+        const h = randInt(1, 12);
+        const correct = `${h}:00`;
+        const wrongHours = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(x => x !== h)).slice(0, 3);
+        return finalize({
+          text: `The hour hand points to ${h} and the minute hand points to 12. What time is it?`,
+          options: [correct, ...wrongHours.map(x => `${x}:00`)],
+          explanation: `When the minute hand is on 12, it's exactly ${correct}.`,
+        });
+      }
+    }
+  }
+
+  function gradeTwoMath(allowedKinds) {
+    const allKinds = ["addWithin100", "subWithin100", "placeValue", "coinValue", "tellTime5min", "arrayIntro", "shapeSides2"];
+    const kinds = allowedKinds && allowedKinds.length ? allowedKinds : allKinds;
+    const kind = pick(kinds);
+    switch (kind) {
+      case "addWithin100": {
+        const a = randInt(15, 89), b = randInt(10, Math.max(10, 99 - a));
+        return mcqNumber(`${a} + ${b} = ?`, a + b, 10, `${a} + ${b} = ${a + b}.`, { count: 3 });
+      }
+      case "subWithin100": {
+        const a = randInt(20, 99), b = randInt(10, a - 5);
+        return mcqNumber(`${a} − ${b} = ?`, a - b, 10, `${a} − ${b} = ${a - b}.`, { count: 3 });
+      }
+      case "placeValue": {
+        const tens = randInt(1, 9), ones = randInt(0, 9);
+        const n = tens * 10 + ones;
+        return mcqNumber(`In the number ${n}, how many tens are there?`, tens, 1, `${n} has ${tens} ten${tens > 1 ? "s" : ""} and ${ones} one${ones !== 1 ? "s" : ""}.`, { count: 3 });
+      }
+      case "coinValue": {
+        const dimes = randInt(1, 3), pennies = randInt(0, 4);
+        const total = dimes * 10 + pennies;
+        return mcqNumber(
+          `You have ${dimes} dime${dimes > 1 ? "s" : ""} and ${pennies} penn${pennies === 1 ? "y" : "ies"}. How many cents do you have in total?`,
+          total, 5, `${dimes} dime${dimes > 1 ? "s" : ""} = ${dimes * 10}¢, plus ${pennies}¢ = ${total}¢.`, { count: 3 }
+        );
+      }
+      case "tellTime5min": {
+        const h = randInt(1, 11);
+        const addMin = pick([15, 30, 45]);
+        const correct = `${h}:${addMin}`;
+        const wrong = shuffle([`${h}:00`, `${h + 1}:00`, `${h}:${addMin === 30 ? 15 : 30}`]);
+        return finalize({
+          text: `It is ${h}:00. What time will it be in ${addMin} minutes?`,
+          options: [correct, ...wrong],
+          explanation: `${h}:00 plus ${addMin} minutes is ${correct}.`,
+        });
+      }
+      case "arrayIntro": {
+        const rows = randInt(2, 5), cols = randInt(2, 5);
+        return mcqNumber(`An array has ${rows} rows with ${cols} circles in each row. How many circles in total?`, rows * cols, 5, `${cols} counted ${rows} times: ${Array(rows).fill(cols).join(" + ")} = ${rows * cols}.`, { count: 3 });
+      }
+      case "shapeSides2": {
+        const shapes = [
+          { name: "triangle", sides: 3 }, { name: "square", sides: 4 },
+          { name: "pentagon", sides: 5 }, { name: "hexagon", sides: 6 }, { name: "octagon", sides: 8 },
+        ];
+        const s = pick(shapes);
+        const article = /^[aeiou]/i.test(s.name) ? "an" : "a";
+        return mcqNumber(`How many sides does ${article} ${s.name} have?`, s.sides, 2, `A ${s.name} has ${s.sides} sides.`, { count: 3 });
+      }
+    }
+  }
 
   function gradeThreeMath(allowedKinds) {
     const allKinds = ["add", "sub", "mul", "wordAdd", "wordSub", "half", "timeAdd", "compare"];
@@ -120,8 +316,9 @@
         );
       }
       case "compare": {
-        const a = randInt(10, 999), b = randInt(10, 999);
-        while (b === a) { }
+        const a = randInt(10, 999);
+        let b = randInt(10, 999);
+        while (b === a) b = randInt(10, 999);
         const correct = a > b ? a : b;
         const other = a > b ? b : a;
         return finalize({
@@ -307,9 +504,24 @@
 
   function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
 
-  const MATH_GENERATORS = { 3: gradeThreeMath, 4: gradeFourMath, 5: gradeFiveMath, 6: gradeSixMath };
+  const MATH_GENERATORS = { K: gradeKMath, 1: gradeOneMath, 2: gradeTwoMath, 3: gradeThreeMath, 4: gradeFourMath, 5: gradeFiveMath, 6: gradeSixMath };
 
   const MATH_TOPICS = {
+    K: [
+      { id: "counting_numbers", name: "Counting & Number Sense", emoji: "🔢", kinds: ["countObjects", "moreOrLess", "numberAfter", "numberBefore"] },
+      { id: "shapes_patterns", name: "Shapes & Patterns", emoji: "🔺", kinds: ["shapeID", "pattern"] },
+      { id: "addition_subtraction", name: "Adding & Taking Away", emoji: "➕", kinds: ["addWithin10", "subWithin10"] },
+    ],
+    1: [
+      { id: "numbers_place_value", name: "Numbers to 100", emoji: "💯", kinds: ["compareNumbers100", "skipCounting"] },
+      { id: "addition_subtraction", name: "Addition & Subtraction to 20", emoji: "➕", kinds: ["addWithin20", "subWithin20"] },
+      { id: "shapes_measurement", name: "Shapes, Time & Measurement", emoji: "📏", kinds: ["shapeSides", "measureLength", "tellTimeHour"] },
+    ],
+    2: [
+      { id: "place_value_operations", name: "Place Value & Operations to 100", emoji: "🔟", kinds: ["addWithin100", "subWithin100", "placeValue"] },
+      { id: "money_time", name: "Money & Time", emoji: "🕐", kinds: ["coinValue", "tellTime5min"] },
+      { id: "shapes_data", name: "Arrays & Shapes", emoji: "🔲", kinds: ["arrayIntro", "shapeSides2"] },
+    ],
     3: [
       { id: "numbers", name: "Addition, Subtraction & Comparing", emoji: "➕", kinds: ["add", "sub", "compare"] },
       { id: "multiplication", name: "Multiplication", emoji: "✖️", kinds: ["mul"] },
@@ -355,9 +567,69 @@
 
   // ================= ENGLISH (curated) =================
   // options[0] is always the correct answer (shuffled at finalize time)
-  // topic: "grammar" | "vocabulary" | "reading"
+  // topic: "grammar" | "vocabulary" | "reading" (same ids reused across all grades)
 
   const ENGLISH_RAW = {
+    K: [
+      { topic: "grammar", text: "Which letter makes the sound 'mmm', like in 'moon'?", options: ["M", "S", "T"], explanation: "M makes the 'mmm' sound, like at the start of moon." },
+      { topic: "grammar", text: "Which one is the letter A?", options: ["A", "B", "C"], explanation: "That's the letter A!" },
+      { topic: "grammar", text: "Which word starts with the same sound as 'Sun'?", options: ["Sock", "Moon", "Cat"], explanation: "'Sun' and 'Sock' both start with the 's' sound." },
+      { topic: "grammar", text: "Which letter comes right after C in the alphabet?", options: ["D", "B", "F"], explanation: "The alphabet goes A, B, C, D — so D comes after C." },
+      { topic: "grammar", text: "Which letter makes the sound at the start of 'Ball'?", options: ["B", "T", "M"], explanation: "B makes the 'buh' sound, like at the start of ball." },
+      { topic: "grammar", text: "Which letter comes right before Z in the alphabet?", options: ["Y", "X", "A"], explanation: "The alphabet ends ...X, Y, Z — so Y comes right before Z." },
+      { topic: "vocabulary", text: "Which word is 'the'?", options: ["the", "cat", "run"], explanation: "'The' is a sight word you'll see very often in books." },
+      { topic: "vocabulary", text: "Which word rhymes with 'sun'?", options: ["fun", "dog", "cat"], explanation: "'Fun' rhymes with 'sun' — they both end in the 'un' sound." },
+      { topic: "vocabulary", text: "Which word is 'I'?", options: ["I", "a", "go"], explanation: "'I' is a sight word — it's how you talk about yourself!" },
+      { topic: "vocabulary", text: "Which word rhymes with 'cat'?", options: ["hat", "dog", "sun"], explanation: "'Hat' rhymes with 'cat'." },
+      { topic: "vocabulary", text: "Which word means the same as 'happy'?", options: ["glad", "sad", "mad"], explanation: "'Glad' means the same as 'happy'." },
+      { topic: "vocabulary", text: "Which word is 'like'?", options: ["like", "see", "up"], explanation: "'Like' is a sight word you'll see very often in books." },
+      { topic: "reading", text: "Read: 'The dog is big.' Is the dog big or small?", options: ["big", "small"], explanation: "The sentence says 'The dog is big.'" },
+      { topic: "reading", text: "Read: 'Sam has a red hat.' What color is Sam's hat?", options: ["red", "blue", "green"], explanation: "The sentence says Sam has a 'red' hat." },
+      { topic: "reading", text: "Read: 'The sun is hot.' Is the sun hot or cold?", options: ["hot", "cold"], explanation: "The sentence says 'The sun is hot.'" },
+      { topic: "reading", text: "Read: 'Mia can jump.' What can Mia do?", options: ["jump", "swim", "fly"], explanation: "The sentence says Mia can jump." },
+      { topic: "reading", text: "Read: 'The bird can fly high.' Can the bird fly?", options: ["yes", "no"], explanation: "The sentence says the bird can fly high." },
+      { topic: "reading", text: "Read: 'I see three cats.' How many cats are there?", options: ["three", "two", "one"], explanation: "The sentence says 'three cats.'" },
+    ],
+    1: [
+      { topic: "grammar", text: "Which word has a short 'a' sound, like in 'cat'?", options: ["hat", "kite", "boat"], explanation: "'Hat' has the short a sound, just like cat." },
+      { topic: "grammar", text: "Which two letters together make the 'sh' sound?", options: ["sh", "ch", "th"], explanation: "'sh' makes the 'shh' sound, like in 'ship'." },
+      { topic: "grammar", text: "Which word is spelled correctly?", options: ["dog", "dawg", "dogg"], explanation: "'Dog' is spelled correctly." },
+      { topic: "grammar", text: "Which word rhymes with 'light'?", options: ["night", "cat", "sun"], explanation: "'Night' rhymes with 'light'." },
+      { topic: "grammar", text: "Which word has a silent 'e' at the end?", options: ["cake", "cat", "sun"], explanation: "The 'e' at the end of 'cake' is silent, but it makes the 'a' say its name." },
+      { topic: "grammar", text: "Which word means more than one 'dog'?", options: ["dogs", "dog", "doges"], explanation: "Add -s to make 'dog' plural: dogs." },
+      { topic: "vocabulary", text: "What is a synonym (same meaning) for 'big'?", options: ["large", "tiny", "fast"], explanation: "'Large' means almost the same as 'big'." },
+      { topic: "vocabulary", text: "What is the opposite of 'up'?", options: ["down", "left", "fast"], explanation: "'Down' is the opposite of 'up'." },
+      { topic: "vocabulary", text: "Which word means a baby dog?", options: ["puppy", "kitten", "cub"], explanation: "A baby dog is called a puppy." },
+      { topic: "vocabulary", text: "What is a synonym for 'happy'?", options: ["joyful", "angry", "tired"], explanation: "'Joyful' means almost the same as 'happy'." },
+      { topic: "vocabulary", text: "Which word means the opposite of 'day'?", options: ["night", "sun", "moon"], explanation: "'Night' is the opposite of 'day'." },
+      { topic: "vocabulary", text: "What do we call more than one 'foot'?", options: ["feet", "foots", "footes"], explanation: "'Foot' has an irregular plural: feet." },
+      { topic: "reading", text: "Read: 'Ben likes apples. He eats one every day.' What does Ben eat every day?", options: ["an apple", "a banana", "a cookie"], explanation: "The passage says Ben eats an apple every day." },
+      { topic: "reading", text: "Read: 'It was cold outside, so Ana wore her coat.' Why did Ana wear a coat?", options: ["because it was cold", "because it was sunny", "because she was hungry"], explanation: "The word 'so' tells us: because it was cold." },
+      { topic: "reading", text: "Read: 'The cat sat on the mat and fell asleep.' Where did the cat sit?", options: ["on the mat", "on the bed", "on the chair"], explanation: "The passage says the cat sat on the mat." },
+      { topic: "reading", text: "Read: 'Max ran fast to catch the bus.' Why did Max run fast?", options: ["to catch the bus", "to play outside", "to find his dog"], explanation: "The passage says Max ran to catch the bus." },
+      { topic: "reading", text: "Read: 'The flowers need water and sun to grow.' What do flowers need to grow?", options: ["water and sun", "only water", "only sun"], explanation: "The passage says flowers need water and sun." },
+      { topic: "reading", text: "Read: 'Lily was tired, so she went to bed early.' Why did Lily go to bed early?", options: ["because she was tired", "because it was morning", "because she wanted to play"], explanation: "The word 'so' tells us: because she was tired." },
+    ],
+    2: [
+      { topic: "grammar", text: "Which word is a NOUN?", options: ["teacher", "run", "blue", "fast"], explanation: "A noun names a person, place, animal, or thing — 'teacher' is a person." },
+      { topic: "grammar", text: "Which word is a VERB?", options: ["swim", "happy", "chair", "tall"], explanation: "'Swim' is an action word." },
+      { topic: "grammar", text: "What is the plural of 'cat'?", options: ["cats", "cates", "cat"], explanation: "Add -s to make 'cat' plural: cats." },
+      { topic: "grammar", text: "Which sentence uses the correct punctuation? 'What is your name___'", options: ["What is your name?", "What is your name.", "What is your name!"], explanation: "A question needs a question mark." },
+      { topic: "grammar", text: "Which word is an ADJECTIVE?", options: ["tall", "run", "dog", "quickly"], explanation: "'Tall' describes what someone or something is like." },
+      { topic: "grammar", text: "Which is a complete sentence?", options: ["The boy plays outside.", "Plays boy the.", "Outside the boy."], explanation: "'The boy plays outside.' has a subject and verb in the right order." },
+      { topic: "vocabulary", text: "Choose a synonym for 'small'.", options: ["little", "huge", "fast"], explanation: "'Little' means almost the same as 'small'." },
+      { topic: "vocabulary", text: "Choose the antonym of 'fast'.", options: ["slow", "quick", "tiny"], explanation: "'Slow' is the opposite of 'fast'." },
+      { topic: "vocabulary", text: "Which word means a young cat?", options: ["kitten", "puppy", "cub"], explanation: "A young cat is called a kitten." },
+      { topic: "vocabulary", text: "Which word rhymes with 'chair'?", options: ["bear", "dog", "cup"], explanation: "'Bear' rhymes with 'chair'." },
+      { topic: "vocabulary", text: "What is a synonym for 'scared'?", options: ["afraid", "brave", "calm"], explanation: "'Afraid' means almost the same as 'scared'." },
+      { topic: "vocabulary", text: "Choose the correctly spelled word.", options: ["because", "becuz", "becaus"], explanation: "'Because' is the correct spelling." },
+      { topic: "reading", text: "Read: 'Jake practiced soccer every day after school. On game day, he scored two goals.' Why did Jake probably score two goals?", options: ["because he practiced every day", "because it was raining", "because his team had new shirts"], explanation: "Daily practice is given as the reason for his success." },
+      { topic: "reading", text: "Read: 'The library was closing soon, so Mia quickly picked her last book.' Why did Mia pick her book quickly?", options: ["because the library was closing soon", "because she didn't like reading", "because it was her birthday"], explanation: "The word 'so' tells us: because the library was closing." },
+      { topic: "reading", text: "Read: 'Tom shared his lunch with a classmate who forgot theirs.' What does this tell us about Tom?", options: ["He is kind and generous", "He was very hungry", "He doesn't like lunch"], explanation: "Sharing food with someone shows kindness." },
+      { topic: "reading", text: "Read: 'The plant grew taller every week after Zara watered it.' What helped the plant grow taller?", options: ["being watered", "being in the dark", "being moved outside"], explanation: "The passage says the plant grew after being watered." },
+      { topic: "reading", text: "Read: 'Even though it was raining, the kids still wanted to play outside.' What can you tell about the kids?", options: ["They enjoy playing outside", "They are afraid of rain", "They wanted to stay inside"], explanation: "Wanting to play despite the rain shows they enjoy it." },
+      { topic: "reading", text: "Read: 'The chef tasted the soup and added a bit more salt.' Why did the chef add more salt?", options: ["to improve the taste", "because the soup was cold", "because it was too salty already"], explanation: "Tasting and then adjusting seasoning is done to improve the flavor." },
+    ],
     3: [
       { topic: "grammar", text: "Which word is a NOUN?", options: ["dog", "run", "quickly", "blue"], explanation: "A noun names a person, place, animal, or thing — 'dog' is an animal." },
       { topic: "grammar", text: "Which word is a VERB (an action word)?", options: ["jump", "happy", "table", "soft"], explanation: "'Jump' describes an action." },
@@ -444,9 +716,69 @@
   };
 
   // ================= SCIENCE (curated) =================
-  // topic: "life_science" | "earth_science" | "physical_science"
+  // topic: "life_science" | "earth_science" | "physical_science" (same ids reused across all grades)
 
   const SCIENCE_RAW = {
+    K: [
+      { topic: "life_science", text: "Which of these is ALIVE?", options: ["a tree", "a rock", "a chair"], explanation: "A tree is alive — it grows and needs water and sunlight." },
+      { topic: "life_science", text: "Which body part do you use to SEE?", options: ["eyes", "ears", "nose"], explanation: "You use your eyes to see." },
+      { topic: "life_science", text: "What do baby animals need from their parents?", options: ["food and care", "nothing", "only water"], explanation: "Baby animals need food and care from their parents to grow." },
+      { topic: "life_science", text: "Which of these is an ANIMAL?", options: ["dog", "car", "cup"], explanation: "A dog is a living animal; a car and cup are not alive." },
+      { topic: "life_science", text: "What do plants need to grow?", options: ["water and sunlight", "only darkness", "toys"], explanation: "Plants need water and sunlight to grow big and strong." },
+      { topic: "life_science", text: "Which body part do you use to HEAR?", options: ["ears", "eyes", "hands"], explanation: "You use your ears to hear." },
+      { topic: "earth_science", text: "What do we wear on a cold, snowy day?", options: ["a warm coat", "shorts", "sunglasses only"], explanation: "A warm coat keeps you cozy on a cold, snowy day." },
+      { topic: "earth_science", text: "What is in the sky during the day that gives us light?", options: ["the sun", "the moon", "stars"], explanation: "The sun gives us light during the day." },
+      { topic: "earth_science", text: "What falls from clouds when it rains?", options: ["water", "sand", "leaves"], explanation: "Rain is water that falls from clouds." },
+      { topic: "earth_science", text: "Which season comes after summer?", options: ["fall", "winter", "spring"], explanation: "The seasons go: spring, summer, fall, winter." },
+      { topic: "earth_science", text: "What do we see in the sky at night?", options: ["the moon and stars", "the sun", "rainbows only"], explanation: "At night, we can see the moon and stars." },
+      { topic: "earth_science", text: "What kind of day is it when there are lots of dark clouds and rain?", options: ["a rainy day", "a sunny day", "a snowy day"], explanation: "Dark clouds and rain mean it's a rainy day." },
+      { topic: "physical_science", text: "Which of these is HARD?", options: ["a rock", "water", "air"], explanation: "A rock is hard — it doesn't squish when you press it." },
+      { topic: "physical_science", text: "Which of these can you POUR?", options: ["water", "a block", "a book"], explanation: "Water is a liquid, so you can pour it." },
+      { topic: "physical_science", text: "Which of these is SOFT?", options: ["a pillow", "a rock", "a brick"], explanation: "A pillow is soft — it squishes easily." },
+      { topic: "physical_science", text: "Which of these floats on water?", options: ["a leaf", "a rock", "a coin"], explanation: "A leaf is light enough to float on water." },
+      { topic: "physical_science", text: "Which of these is see-through (you can see through it)?", options: ["glass", "wood", "a rock"], explanation: "Glass is see-through — light passes right through it." },
+      { topic: "physical_science", text: "Which of these bounces?", options: ["a ball", "a book", "a plate"], explanation: "A ball is bouncy because it's made of stretchy material." },
+    ],
+    1: [
+      { topic: "life_science", text: "What do plants need to make their own food?", options: ["sunlight and water", "only rocks", "darkness"], explanation: "Plants use sunlight and water (plus air) to make their own food." },
+      { topic: "life_science", text: "Which of these is a MAMMAL?", options: ["dog", "fish", "bird"], explanation: "A dog is a mammal — it breathes air and feeds its babies milk." },
+      { topic: "life_science", text: "Where do fish live?", options: ["in water", "in trees", "in the sand only"], explanation: "Fish live in water and breathe through gills." },
+      { topic: "life_science", text: "What part of the plant makes food using sunlight?", options: ["the leaves", "the roots", "the flower"], explanation: "Leaves capture sunlight to help make food for the plant." },
+      { topic: "life_science", text: "Which animal hatches from an egg?", options: ["a chicken", "a dog", "a cat"], explanation: "Chickens hatch from eggs." },
+      { topic: "life_science", text: "What do animals need to survive?", options: ["food, water, and air", "only sunlight", "nothing"], explanation: "All animals need food, water, and air to survive." },
+      { topic: "earth_science", text: "What causes day and night?", options: ["the Earth spinning around", "the moon moving", "clouds covering the sun"], explanation: "As Earth spins (rotates), different sides face the sun." },
+      { topic: "earth_science", text: "Which season is usually the coldest?", options: ["winter", "summer", "spring"], explanation: "Winter is usually the coldest season." },
+      { topic: "earth_science", text: "What do we call water that falls from the sky?", options: ["rain", "sand", "fog"], explanation: "Rain is water falling from the sky." },
+      { topic: "earth_science", text: "In which season do leaves usually fall from trees?", options: ["fall (autumn)", "summer", "winter"], explanation: "Leaves typically fall from trees in autumn." },
+      { topic: "earth_science", text: "What is the biggest source of light and heat for Earth?", options: ["the sun", "the moon", "stars"], explanation: "The sun is Earth's main source of light and heat." },
+      { topic: "earth_science", text: "What might you see in the sky after it rains and the sun comes out?", options: ["a rainbow", "snow", "a volcano"], explanation: "Sunlight passing through raindrops can create a rainbow." },
+      { topic: "physical_science", text: "What do we call it when you push or pull something to make it move?", options: ["a force", "a sound", "a color"], explanation: "A push or pull that moves something is called a force." },
+      { topic: "physical_science", text: "Which material would be best for making a raincoat?", options: ["waterproof material", "paper", "cotton wool"], explanation: "Waterproof material keeps rain from soaking through." },
+      { topic: "physical_science", text: "If you push a toy car, what happens?", options: ["it moves", "it disappears", "it grows"], explanation: "A push is a force that makes things move." },
+      { topic: "physical_science", text: "Which of these is see-through, like glass?", options: ["a window", "a wall", "a rock"], explanation: "A window is usually made of glass, which is see-through." },
+      { topic: "physical_science", text: "What happens when you drop a rubber ball?", options: ["it bounces", "it melts", "it disappears"], explanation: "Rubber balls are bouncy and spring back up." },
+      { topic: "physical_science", text: "Which of these would sink in water?", options: ["a rock", "a leaf", "a balloon"], explanation: "A rock is heavy and dense, so it sinks in water." },
+    ],
+    2: [
+      { topic: "life_science", text: "What is the life cycle stage that comes right after a caterpillar?", options: ["chrysalis (pupa)", "egg", "adult butterfly"], explanation: "The order is egg, caterpillar, chrysalis, then adult butterfly." },
+      { topic: "life_science", text: "Which of these is a HABITAT for fish?", options: ["a pond", "a desert", "a treetop"], explanation: "A pond provides water, which fish need to live." },
+      { topic: "life_science", text: "What do we call animals that eat both plants and animals?", options: ["omnivores", "herbivores", "carnivores"], explanation: "Omnivores eat both plants and animals." },
+      { topic: "life_science", text: "Which part of a plant makes seeds?", options: ["the flower", "the roots", "the stem"], explanation: "Flowers produce the seeds that grow into new plants." },
+      { topic: "life_science", text: "Why do some animals migrate (travel long distances)?", options: ["to find food or warmer weather", "to swim faster", "to change color"], explanation: "Animals migrate to find food or better weather." },
+      { topic: "life_science", text: "What do you call a group of the same kind of living things living together?", options: ["a population", "a rock", "a season"], explanation: "A group of the same kind of living thing in one area is a population." },
+      { topic: "earth_science", text: "What are the three main states of water?", options: ["solid, liquid, gas", "hot, cold, warm", "big, medium, small"], explanation: "Water can be solid (ice), liquid (water), or gas (vapor)." },
+      { topic: "earth_science", text: "What causes the four seasons?", options: ["Earth's tilt as it orbits the sun", "the moon's shape", "ocean waves"], explanation: "Earth's tilt as it circles the sun causes the seasons to change." },
+      { topic: "earth_science", text: "Which of these is a natural resource from the Earth?", options: ["water", "a toy", "a computer"], explanation: "Water is a natural resource that comes from the Earth." },
+      { topic: "earth_science", text: "What do we call a very long period without rain?", options: ["a drought", "a flood", "a blizzard"], explanation: "A drought is a long period with little or no rain." },
+      { topic: "earth_science", text: "Which tool helps us measure temperature?", options: ["a thermometer", "a ruler", "a clock"], explanation: "A thermometer measures how hot or cold something is." },
+      { topic: "earth_science", text: "What is soil mostly made of?", options: ["broken-down rock and organic material", "plastic", "metal"], explanation: "Soil forms from broken-down rock mixed with decayed plant and animal material." },
+      { topic: "physical_science", text: "What happens to ice when you heat it?", options: ["it melts into water", "it gets colder", "it turns to rock"], explanation: "Heating ice causes it to melt into liquid water." },
+      { topic: "physical_science", text: "Which of these is an example of a PUSH?", options: ["kicking a ball", "waving hello", "reading a book"], explanation: "Kicking a ball pushes it away from you." },
+      { topic: "physical_science", text: "Which of these materials is MAGNETIC (a magnet will stick to it)?", options: ["a steel paperclip", "a plastic cup", "a wooden block"], explanation: "Magnets attract metals like steel." },
+      { topic: "physical_science", text: "What do we call energy that comes from the sun?", options: ["solar energy", "wind energy", "water energy"], explanation: "Solar energy comes from the sun's light and heat." },
+      { topic: "physical_science", text: "Which of these makes a shadow when light shines on it?", options: ["a solid object", "water", "air"], explanation: "Solid objects block light, creating a shadow." },
+      { topic: "physical_science", text: "What happens to a rubber band when you stretch it and let go?", options: ["it goes back to its shape", "it breaks every time", "it turns into liquid"], explanation: "Rubber is stretchy and springs back to its original shape." },
+    ],
     3: [
       { topic: "life_science", text: "What do plants need to make their own food?", options: ["sunlight, water, and air", "only soil", "only water", "darkness and water"], explanation: "Plants use sunlight, water, and air (carbon dioxide) to make food via photosynthesis." },
       { topic: "life_science", text: "Which of these is a MAMMAL?", options: ["dolphin", "frog", "snake", "eagle"], explanation: "Dolphins are mammals — they breathe air and feed their babies milk." },
@@ -524,16 +856,45 @@
     ],
   };
 
-  const ENGLISH_TOPICS_META = [
-    { id: "grammar", name: "Grammar", emoji: "📝" },
-    { id: "vocabulary", name: "Vocabulary & Word Play", emoji: "🧩" },
-    { id: "reading", name: "Reading Comprehension", emoji: "📖" },
-  ];
-  const SCIENCE_TOPICS_META = [
-    { id: "life_science", name: "Life Science", emoji: "🌱" },
-    { id: "earth_science", name: "Earth Science", emoji: "🌍" },
-    { id: "physical_science", name: "Physical Science", emoji: "⚙️" },
-  ];
+  const ENGLISH_TOPICS_META = {
+    K: [
+      { id: "grammar", name: "Letters & Sounds", emoji: "🔤" },
+      { id: "vocabulary", name: "Sight Words & Rhymes", emoji: "🧸" },
+      { id: "reading", name: "Story Time", emoji: "📖" },
+    ],
+    1: [
+      { id: "grammar", name: "Phonics & Spelling", emoji: "🔤" },
+      { id: "vocabulary", name: "Vocabulary & Word Play", emoji: "🧩" },
+      { id: "reading", name: "Reading Comprehension", emoji: "📖" },
+    ],
+  };
+  ["2", "3", "4", "5", "6"].forEach(g => {
+    ENGLISH_TOPICS_META[g] = [
+      { id: "grammar", name: "Grammar Basics", emoji: "📝" },
+      { id: "vocabulary", name: "Vocabulary & Word Play", emoji: "🧩" },
+      { id: "reading", name: "Reading Comprehension", emoji: "📖" },
+    ];
+  });
+
+  const SCIENCE_TOPICS_META = {
+    K: [
+      { id: "life_science", name: "Living Things & My Body", emoji: "🌱" },
+      { id: "earth_science", name: "Weather & Sky", emoji: "🌤️" },
+      { id: "physical_science", name: "Exploring Materials", emoji: "🧱" },
+    ],
+    1: [
+      { id: "life_science", name: "Plants & Animals", emoji: "🌱" },
+      { id: "earth_science", name: "Earth & Seasons", emoji: "🌍" },
+      { id: "physical_science", name: "Push, Pull & Materials", emoji: "⚙️" },
+    ],
+  };
+  ["2", "3", "4", "5", "6"].forEach(g => {
+    SCIENCE_TOPICS_META[g] = [
+      { id: "life_science", name: "Life Science", emoji: "🌱" },
+      { id: "earth_science", name: "Earth Science", emoji: "🌍" },
+      { id: "physical_science", name: "Physical Science", emoji: "⚙️" },
+    ];
+  });
 
   function getCuratedQuestions(rawMap, grade, count) {
     const list = shuffle(rawMap[grade] || []).slice(0, count);
@@ -562,8 +923,8 @@
 
   function getTopics(subject, grade) {
     if (subject === "math") return MATH_TOPICS[grade] || [];
-    if (subject === "english") return ENGLISH_TOPICS_META;
-    if (subject === "science") return SCIENCE_TOPICS_META;
+    if (subject === "english") return ENGLISH_TOPICS_META[grade] || [];
+    if (subject === "science") return SCIENCE_TOPICS_META[grade] || [];
     return [];
   }
 
@@ -579,6 +940,111 @@
 
   const LESSONS = {
     math: {
+      K: {
+        counting_numbers: {
+          title: "Counting & Number Sense", emoji: "🔢",
+          intro: "Numbers help us count how many things there are!",
+          points: [
+            "Count each object one time, touching or pointing to it as you say the number.",
+            "The number tells you 'how many' — it's the last number you say when counting.",
+            "'More' means a bigger number of things; 'less' means a smaller number.",
+            "Numbers have an order: 1, 2, 3, 4, 5... each number is one more than the last.",
+          ],
+          example: { problem: "How many stars: ⭐⭐⭐?", solution: "Count them one by one: 1, 2, 3. There are 3 stars!" },
+        },
+        shapes_patterns: {
+          title: "Shapes & Patterns", emoji: "🔺",
+          intro: "Shapes are all around us, and patterns are things that repeat in a special order.",
+          points: [
+            "A circle is round with no corners; a square has 4 equal sides and 4 corners.",
+            "A triangle has 3 sides and 3 corners.",
+            "A pattern repeats in the same order, like red, blue, red, blue.",
+            "To find what comes next in a pattern, look at what repeats and continue it.",
+          ],
+          example: { problem: "What comes next? 🔴🔵🔴🔵___", solution: "The pattern repeats red, blue — so next comes 🔴 (red)!" },
+        },
+        addition_subtraction: {
+          title: "Adding & Taking Away", emoji: "➕",
+          intro: "Adding means putting groups together; taking away means removing some from a group.",
+          points: [
+            "When you add, the total gets bigger — count all the items together.",
+            "When you take away (subtract), the total gets smaller — count what's left.",
+            "You can use your fingers or draw dots to help you count.",
+            "The '+' sign means add, and the '−' sign means take away.",
+          ],
+          example: { problem: "3 + 2 = ?", solution: "Start with 3, then count 2 more: 4, 5. So 3 + 2 = 5!" },
+        },
+      },
+      1: {
+        numbers_place_value: {
+          title: "Numbers to 100 & Skip Counting", emoji: "💯",
+          intro: "Numbers up to 100 are built from tens and ones, and skip counting helps you count faster.",
+          points: [
+            "A 2-digit number has a tens digit and a ones digit — 47 means 4 tens and 7 ones.",
+            "To compare two numbers, look at the tens digit first — the bigger tens digit wins.",
+            "Skip counting means counting by a number other than 1, like 2, 4, 6, 8 or 5, 10, 15, 20.",
+            "Skip counting by 10s is easy — the ones digit always stays the same!",
+          ],
+          example: { problem: "Count by 5s: 5, 10, 15, ___?", solution: "Each time we add 5 more: 15 + 5 = 20." },
+        },
+        addition_subtraction: {
+          title: "Addition & Subtraction to 20", emoji: "➕",
+          intro: "Now you'll add and subtract with bigger numbers, up to 20.",
+          points: [
+            "You can break numbers apart to make adding easier — 8 + 5 is the same as 8 + 2 + 3.",
+            "Making a ten first can help: 8 + 5 = 8 + 2 + 3 = 10 + 3 = 13.",
+            "When subtracting, think 'what number plus the smaller number equals the bigger number?'",
+            "Practice your addition facts up to 10 + 10 — they'll help you solve problems faster.",
+          ],
+          example: { problem: "8 + 5 = ?", solution: "Make a ten: 8 + 2 = 10, then add the leftover 3: 10 + 3 = 13." },
+        },
+        shapes_measurement: {
+          title: "Shapes, Time & Measurement", emoji: "📏",
+          intro: "This topic covers counting shape sides, comparing lengths, and reading a clock.",
+          points: [
+            "Count the straight sides of a shape to help identify it — a triangle has 3, a square has 4.",
+            "To compare lengths, line objects up at one end and see which sticks out further.",
+            "On a clock, the short hand shows the hour and the long hand shows the minutes.",
+            "When the long hand points to 12, it's exactly on the hour, like 3:00.",
+          ],
+          example: { problem: "How many sides does a square have?", solution: "A square has 4 equal sides." },
+        },
+      },
+      2: {
+        place_value_operations: {
+          title: "Place Value & Operations to 100", emoji: "🔟",
+          intro: "You'll add and subtract bigger numbers and understand what each digit is worth.",
+          points: [
+            "In a 2-digit number, the tens digit tells you how many groups of ten there are.",
+            "When adding, if the ones add up to 10 or more, carry a ten into the tens column.",
+            "When subtracting, if the top ones digit is smaller, borrow a ten from the tens column.",
+            "Estimating your answer first (rounding to the nearest ten) helps you check your work.",
+          ],
+          example: { problem: "36 + 27 = ?", solution: "6+7=13, write 3 carry 1. 3+2+1=6. Answer: 63." },
+        },
+        money_time: {
+          title: "Money & Time", emoji: "🕐",
+          intro: "Coins have different values, and clocks can be read in 5-minute steps.",
+          points: [
+            "A penny is worth 1 cent, a nickel is 5 cents, a dime is 10 cents, and a quarter is 25 cents.",
+            "To find a total, add up the value of every coin you have.",
+            "On a clock, each small mark the minute hand passes is 1 minute, and each number is 5 minutes.",
+            "When the minute hand points to the 6, it's 30 minutes past the hour (half past).",
+          ],
+          example: { problem: "You have 2 dimes and 3 pennies. How many cents is that?", solution: "2 dimes = 20 cents, plus 3 pennies = 3 cents. 20 + 3 = 23 cents." },
+        },
+        shapes_data: {
+          title: "Arrays & Shapes", emoji: "🔲",
+          intro: "Arrays are neat rows and columns of objects — they're the first step toward multiplication!",
+          points: [
+            "An array is arranged in equal rows and equal columns.",
+            "To find the total in an array, you can count by rows: add the row amount once per row.",
+            "Multiplying rows × items-per-row gives the same answer as adding repeatedly.",
+            "Shapes can be sorted by their number of sides and corners.",
+          ],
+          example: { problem: "An array has 3 rows with 4 circles in each row. How many circles in total?", solution: "4 + 4 + 4 = 12 circles." },
+        },
+      },
       3: {
         numbers: {
           title: "Adding, Subtracting & Comparing Numbers", emoji: "➕",
@@ -721,6 +1187,111 @@
       },
     },
     english: {
+      K: {
+        grammar: {
+          title: "Letters & Sounds", emoji: "🔤",
+          intro: "Every letter has a name and a sound — learning both helps you start reading!",
+          points: [
+            "Each letter of the alphabet makes its own special sound.",
+            "The alphabet always goes in the same order: A, B, C, D...",
+            "Some words start with the same sound, like 'Sun' and 'Sock' both start with 's'.",
+            "Saying the sound out loud (not just the letter name) helps you sound out words.",
+          ],
+          example: { problem: "What sound does the letter B make?", solution: "B makes the 'buh' sound, like at the start of 'ball'." },
+        },
+        vocabulary: {
+          title: "Sight Words & Rhymes", emoji: "🧸",
+          intro: "Sight words are words you see so often that you learn to recognize them instantly.",
+          points: [
+            "Words like 'the', 'I', and 'like' show up in almost every book — they're worth memorizing by sight.",
+            "Rhyming words end with the same sound, like 'cat' and 'hat'.",
+            "Listening for rhymes helps you hear the small sounds inside words.",
+            "A word that 'means the same' as another word is called a synonym, like 'happy' and 'glad'.",
+          ],
+          example: { problem: "Which word rhymes with 'sun'?", solution: "'Fun' rhymes with 'sun' — they both end in the same 'un' sound." },
+        },
+        reading: {
+          title: "Story Time", emoji: "📖",
+          intro: "Listening carefully to a story helps you understand and remember what happens.",
+          points: [
+            "Listen for who the story is about and what they are doing.",
+            "Pictures and words both give you clues about the story.",
+            "If you're asked 'what color' or 'how many', the answer is usually stated right in the sentence.",
+            "It's okay to hear a sentence more than once to understand it better.",
+          ],
+          example: { problem: "'Sam has a red hat.' What color is Sam's hat?", solution: "The sentence tells us directly: red." },
+        },
+      },
+      1: {
+        grammar: {
+          title: "Phonics & Spelling", emoji: "🔤",
+          intro: "Phonics connects letters and letter combos to the sounds they make, which helps with spelling.",
+          points: [
+            "Short vowel sounds are quick, like the 'a' in 'cat' or the 'i' in 'pig'.",
+            "Letter pairs like 'sh', 'ch', and 'th' team up to make one new sound.",
+            "A silent 'e' at the end of a word often makes the earlier vowel say its own name, like 'cake'.",
+            "To make most words plural (more than one), just add an -s, like 'dog' → 'dogs'.",
+          ],
+          example: { problem: "Which two letters together make the 'sh' sound?", solution: "'sh' — like in the word 'ship'." },
+        },
+        vocabulary: {
+          title: "Vocabulary & Word Play", emoji: "🧩",
+          intro: "Growing your vocabulary means learning new words and how they connect to each other.",
+          points: [
+            "A synonym is a word that means almost the same thing, like 'big' and 'large'.",
+            "An antonym is a word that means the opposite, like 'up' and 'down'.",
+            "Some plural words are irregular and don't just add -s, like 'foot' → 'feet'.",
+            "Learning a baby-animal word (like 'puppy' for a baby dog) adds fun new vocabulary.",
+          ],
+          example: { problem: "What is a synonym for 'big'?", solution: "'Large' means almost the same thing as 'big'." },
+        },
+        reading: {
+          title: "Reading Comprehension", emoji: "📖",
+          intro: "Reading comprehension means understanding the story, not just reading the words.",
+          points: [
+            "Notice who is in the story and what happens to them.",
+            "Words like 'because' and 'so' point you to the reason something happened.",
+            "If you're not sure of an answer, go back and read the sentence again.",
+            "Picture what's happening in your mind as you read — it helps you remember.",
+          ],
+          example: { problem: "'It was cold outside, so Ana wore her coat.' Why did Ana wear a coat?", solution: "The word 'so' tells us the reason: because it was cold." },
+        },
+      },
+      2: {
+        grammar: {
+          title: "Grammar Basics", emoji: "📝",
+          intro: "Grammar rules help your sentences make sense to everyone who reads them.",
+          points: [
+            "A noun names a person, place, animal, or thing.",
+            "A verb is an action word — it tells what someone or something does.",
+            "An adjective describes a noun, telling what it's like.",
+            "Every complete sentence needs a subject (who/what) and a verb (what they do).",
+          ],
+          example: { problem: "Is 'The boy plays outside.' a complete sentence?", solution: "Yes — 'boy' is the subject and 'plays' is the verb." },
+        },
+        vocabulary: {
+          title: "Vocabulary & Word Play", emoji: "🧩",
+          intro: "Building vocabulary means learning new words and their relationships to other words.",
+          points: [
+            "Synonyms mean almost the same thing, like 'small' and 'little'.",
+            "Antonyms mean the opposite, like 'fast' and 'slow'.",
+            "Rhyming words end with the same sound and can help you remember spelling patterns.",
+            "Reading new words in a sentence (context) helps you figure out what they mean.",
+          ],
+          example: { problem: "Choose a synonym for 'small'.", solution: "'Little' means almost the same as 'small'." },
+        },
+        reading: {
+          title: "Reading Comprehension", emoji: "📖",
+          intro: "At this level, you'll start figuring out WHY characters do things, not just WHAT happens.",
+          points: [
+            "Look for cause-and-effect: one event in a story often causes another.",
+            "A character's actions can tell you what kind of person they are.",
+            "Details in the story are clues — use them to answer 'why' questions.",
+            "Rereading a tricky part is a smart strategy, not a mistake.",
+          ],
+          example: { problem: "'Tom shared his lunch with a classmate who forgot theirs.' What does this tell us about Tom?", solution: "It shows Tom is kind and generous." },
+        },
+      },
       3: {
         grammar: {
           title: "Grammar Basics", emoji: "📝",
@@ -731,7 +1302,7 @@
             "An adjective describes a noun, telling what it's like (fluffy, red, tall).",
             "Every complete sentence needs a subject (who/what) and a verb (what they do).",
           ],
-          example: { problem: "Is 'The fluffy dog barks loudly.' a complete sentence?", solution: "Yes — 'dog' is the subject, 'barks' is the verb, and 'fluffy'/'loudly' describe them." },
+          example: { problem: "Is 'The fluffy dog barks loudly.' a complete sentence?", solution: "Yes — 'dog' is the subject (noun), 'barks' is the verb, and 'fluffy' and 'loudly' describe them." },
         },
         vocabulary: {
           title: "Vocabulary & Word Play", emoji: "🧩",
@@ -739,8 +1310,8 @@
           points: [
             "Synonyms are words that mean almost the same thing (happy/glad).",
             "Antonyms are words that mean the opposite (big/small).",
-            "Rhyming words end with the same sound (cat/hat) — this helps with spelling too.",
-            "When you learn a new word, try using it in your own sentence to remember it.",
+            "Rhyming words end with the same sound (cat/hat) — noticing rhymes helps with spelling too.",
+            "When you learn a new word, try using it in your own sentence to remember it better.",
           ],
           example: { problem: "What's a synonym for 'happy'?", solution: "'Glad' — it means almost the same thing as 'happy'." },
         },
@@ -750,10 +1321,10 @@
           points: [
             "Read slowly and picture what's happening in your mind as you go.",
             "Look for key details: who is in the story, what happens, and why.",
-            "If asked 'why', search the passage for a reason — it's often right there in the text.",
+            "If you're asked 'why', search the passage for a reason — it's often right there in the text.",
             "Re-reading a tricky sentence is a great strategy, not a sign you did something wrong!",
           ],
-          example: { problem: "\"Ben's cat is black and white.\" What color is Ben's cat?", solution: "Find the detail in the sentence: black and white." },
+          example: { problem: "'Ben's cat is black and white. What color is Ben's cat?'", solution: "Find the detail in the sentence: black and white." },
         },
       },
       4: {
@@ -762,8 +1333,8 @@
           intro: "This year you'll dig deeper into how words work together in a sentence.",
           points: [
             "An adverb describes a verb and often ends in -ly, telling how something happens (quickly, softly).",
-            "A pronoun (he, she, it, they) takes the place of a noun so we don't repeat names.",
-            "Subject-verb agreement: a singular subject needs a singular verb, a plural subject needs a plural verb.",
+            "A pronoun (he, she, it, they) takes the place of a noun so we don't repeat names over and over.",
+            "Subject-verb agreement means a singular subject needs a singular verb, and a plural subject needs a plural verb.",
             "A preposition (under, over, on, before) shows where or when something is happening.",
           ],
           example: { problem: "Which is correct: 'The boys plays' or 'The boys play'?", solution: "'The boys play' — the plural subject 'boys' needs the plural verb 'play'." },
@@ -774,7 +1345,7 @@
           points: [
             "A prefix is added to the beginning of a word and changes its meaning (un- means 'not').",
             "A suffix is added to the end of a word (-ful means 'full of', as in joyful).",
-            "A compound word joins two smaller words together (sun + flower = sunflower).",
+            "A compound word is made of two smaller words joined together (sun + flower = sunflower).",
             "Homophones sound the same but have different spellings and meanings (hear/here).",
           ],
           example: { problem: "What does 'unhappy' mean, using the prefix 'un-'?", solution: "'Un-' means 'not', so unhappy means 'not happy'." },
@@ -785,8 +1356,8 @@
           points: [
             "Look for cause-and-effect: one thing in the story often causes another to happen.",
             "Clue words like 'because', 'so', and 'since' point you toward the reason for an event.",
-            "If asked what a character will probably do next, use passage details as evidence.",
-            "It's okay to go back and reread the passage before answering — good readers do that.",
+            "If a question asks what a character will probably do next, use details from the passage as evidence.",
+            "It's okay to go back and reread the passage before answering — that's what good readers do.",
           ],
           example: { problem: "'It started to rain, so Maria ran to the bus stop.' Why did Maria run?", solution: "The word 'so' signals the reason: because it started to rain." },
         },
@@ -797,9 +1368,9 @@
           intro: "Good grammar makes your writing clear and easy for others to follow.",
           points: [
             "Use commas to separate items in a list, including before 'and' in the last item.",
-            "Verb tense tells us when something happens — past perfect ('had left') is before another past event.",
+            "Verb tense tells us when something happens — past perfect ('had left') describes something that happened before another past event.",
             "Quotation marks wrap around exactly what someone said, with punctuation placed inside them.",
-            "A plural possessive (dogs') shows something belongs to more than one — apostrophe after the 's'.",
+            "A plural possessive (dogs') shows something belongs to more than one — the apostrophe goes after the 's'.",
           ],
           example: { problem: "\"I'm ready,\" said Leo. Where do the quotation marks go?", solution: "Around Leo's exact words: \"I'm ready,\" — with the comma inside the quotes." },
         },
@@ -809,7 +1380,7 @@
           points: [
             "A simile compares two things using 'like' or 'as' (brave as a lion).",
             "A metaphor compares two things directly, without 'like' or 'as' (time is a thief).",
-            "An idiom is a phrase that doesn't mean exactly what its words say (raining cats and dogs).",
+            "An idiom is a phrase that doesn't mean exactly what its words say (raining cats and dogs = raining hard).",
             "Context clues are hints in the surrounding sentence that help you guess a new word's meaning.",
           ],
           example: { problem: "'Her smile was as bright as the sun.' Simile or metaphor?", solution: "Simile — it uses the word 'as' to compare two things." },
@@ -818,10 +1389,10 @@
           title: "Reading Comprehension: Making Inferences", emoji: "📖",
           intro: "An inference is a smart guess you make using clues from the text plus what you already know.",
           points: [
-            "The answer to an inference question usually isn't stated directly — connect the dots.",
+            "The answer to an inference question usually isn't stated directly — you have to connect the dots.",
             "Pay attention to a character's actions and words; they reveal what a character is like.",
-            "Ask: 'What does this detail suggest, even though it isn't said outright?'",
-            "Support your inference with evidence from the passage.",
+            "Ask yourself: 'What does this detail suggest, even though it isn't said outright?'",
+            "Support your inference with evidence from the passage — a good guess is always backed by the text.",
           ],
           example: { problem: "'Although it was raining, Ana went for a run.' What can you infer about Ana?", solution: "Since she ran despite the rain, you can infer she doesn't mind running in bad weather." },
         },
@@ -833,16 +1404,16 @@
           points: [
             "An independent clause can stand alone as a complete sentence (She finished her homework).",
             "A dependent clause cannot stand alone — it depends on the rest of the sentence (Because she was tired...).",
-            "A semicolon can join two related independent clauses without a word like 'and'.",
+            "A semicolon can join two related independent clauses without using a word like 'and'.",
             "In passive voice, the subject receives the action (The cake was baked by Mia) rather than doing it.",
           ],
-          example: { problem: "Is 'Because it was late' a complete sentence?", solution: "No — it's a dependent clause; it needs more, like 'Because it was late, we went home.'" },
+          example: { problem: "Is 'Because it was late' a complete sentence?", solution: "No — it's a dependent clause; it needs more information to be complete, like 'Because it was late, we went home.'" },
         },
         vocabulary: {
           title: "Vocabulary: Tone, Connotation & Literary Devices", emoji: "🧩",
           intro: "Advanced vocabulary work is about the feelings and effects words create, not just their dictionary meaning.",
           points: [
-            "Denotation is a word's literal dictionary meaning; connotation is the feeling attached to it.",
+            "Denotation is a word's literal dictionary meaning; connotation is the feeling or association attached to it.",
             "Alliteration repeats the same starting sound in nearby words (Peter Piper picked...).",
             "Personification gives human qualities to something non-human (the wind whispered).",
             "Hyperbole is an extreme exaggeration used for effect, not meant to be taken literally.",
@@ -853,7 +1424,7 @@
           title: "Reading Comprehension: Main Idea & Theme", emoji: "📖",
           intro: "At this level, you'll identify the big-picture point of a passage, not just small details.",
           points: [
-            "The main idea is the central point the whole passage makes — everything else supports it.",
+            "The main idea is the central point the whole passage is making — everything else supports it.",
             "A thesis statement in an essay states the writer's main argument, usually near the beginning.",
             "Tone is the author's attitude, shown through word choice (gloomy, playful, serious).",
             "To find the main idea, ask: 'What is this passage mostly trying to tell me?'",
@@ -863,24 +1434,129 @@
       },
     },
     science: {
+      K: {
+        life_science: {
+          title: "Living Things & My Body", emoji: "🌱",
+          intro: "Living things grow, need food, and can move or change — and your body has special parts that help you sense the world.",
+          points: [
+            "Living things (like people, animals, and plants) grow and need food or water.",
+            "Non-living things (like rocks and toys) don't grow or need food.",
+            "You use your eyes to see, your ears to hear, and your nose to smell.",
+            "Plants need water and sunlight to grow big and strong.",
+          ],
+          example: { problem: "Which of these is ALIVE: a tree or a rock?", solution: "A tree is alive — it grows and needs water and sunlight. A rock does not." },
+        },
+        earth_science: {
+          title: "Weather & Sky", emoji: "🌤️",
+          intro: "The sky changes every day — sometimes sunny, sometimes rainy, sometimes snowy!",
+          points: [
+            "The sun gives us light and warmth during the day.",
+            "At night, we can see the moon and stars in the sky.",
+            "Rain is water that falls from clouds.",
+            "We choose our clothes based on the weather — a coat for cold days, shorts for hot days.",
+          ],
+          example: { problem: "What is in the sky during the day that gives us light?", solution: "The sun!" },
+        },
+        physical_science: {
+          title: "Exploring Materials", emoji: "🧱",
+          intro: "Things around us are made of different materials with different properties, like hard, soft, or see-through.",
+          points: [
+            "Something HARD (like a rock) doesn't squish when you press it.",
+            "Something SOFT (like a pillow) squishes easily.",
+            "Liquids like water can be poured; solids like blocks cannot.",
+            "Some materials, like glass, are see-through — you can look right through them.",
+          ],
+          example: { problem: "Which of these is SOFT: a pillow or a rock?", solution: "A pillow is soft — it squishes easily. A rock is hard." },
+        },
+      },
+      1: {
+        life_science: {
+          title: "Plants & Animals", emoji: "🌱",
+          intro: "Plants and animals both need certain things to live and grow.",
+          points: [
+            "Plants make their own food using sunlight, water, and air.",
+            "Leaves are the part of the plant that capture sunlight to make food.",
+            "All animals need food, water, and air to survive.",
+            "Some animals, like chickens, hatch from eggs; others are born live, like dogs.",
+          ],
+          example: { problem: "What do plants need to make their own food?", solution: "Sunlight and water (plus air)!" },
+        },
+        earth_science: {
+          title: "Earth & Seasons", emoji: "🌍",
+          intro: "Earth's movement causes day and night, and its tilt causes the four seasons.",
+          points: [
+            "Earth spins around once a day — the side facing the sun has day, the other side has night.",
+            "The sun is our biggest source of light and heat.",
+            "The four seasons are winter, spring, summer, and fall (autumn).",
+            "Weather can change quickly, like a rainbow appearing after rain.",
+          ],
+          example: { problem: "What causes day and night?", solution: "The Earth spinning around (rotating)." },
+        },
+        physical_science: {
+          title: "Push, Pull & Materials", emoji: "⚙️",
+          intro: "A force is a push or a pull that makes something move, stop, or change direction.",
+          points: [
+            "Pushing something moves it away from you; pulling moves it toward you.",
+            "Different materials are good for different jobs — waterproof material is great for raincoats.",
+            "Objects lighter than water, like a leaf, will float; heavier objects like rocks sink.",
+            "Rubber materials, like a ball, are stretchy and bouncy.",
+          ],
+          example: { problem: "If you push a toy car, what happens?", solution: "It moves — a push is a force that makes things move!" },
+        },
+      },
+      2: {
+        life_science: {
+          title: "Life Science", emoji: "🌱",
+          intro: "Living things go through life cycles and depend on their habitats to survive.",
+          points: [
+            "A habitat is the natural home of a plant or animal, like a pond for fish.",
+            "Many insects go through stages: egg, larva/caterpillar, pupa/chrysalis, then adult.",
+            "Herbivores eat plants, carnivores eat animals, and omnivores eat both.",
+            "A population is a group of the same kind of living thing living in the same area.",
+          ],
+          example: { problem: "What comes right after the caterpillar stage in a butterfly's life cycle?", solution: "The chrysalis (pupa) stage." },
+        },
+        earth_science: {
+          title: "Earth Science", emoji: "🌍",
+          intro: "Earth's water, weather, and resources all work together in patterns we can observe and measure.",
+          points: [
+            "Water exists in three states: solid (ice), liquid (water), and gas (water vapor/steam).",
+            "Earth's tilt as it orbits the sun causes the four seasons.",
+            "A thermometer measures temperature; a very long period without rain is called a drought.",
+            "Soil is made mostly of tiny broken-down rock pieces mixed with decayed plant and animal material.",
+          ],
+          example: { problem: "What are the three main states of water?", solution: "Solid, liquid, and gas." },
+        },
+        physical_science: {
+          title: "Physical Science", emoji: "⚙️",
+          intro: "Matter can change state with heat, and forces like pushes and magnetism affect how things move.",
+          points: [
+            "Heating ice turns it into liquid water — matter can change state with temperature.",
+            "A push moves something away from you; a pull moves it toward you.",
+            "Magnets attract certain metals, like steel, but not materials like plastic or wood.",
+            "Solar energy is energy that comes from the sun's light and heat.",
+          ],
+          example: { problem: "What happens to ice when you heat it?", solution: "It melts into liquid water." },
+        },
+      },
       3: {
         life_science: {
           title: "Living Things", emoji: "🌱",
           intro: "Life science is the study of living things — plants, animals, and how they grow and survive.",
           points: [
-            "Animals are grouped by traits: mammals feed babies milk, reptiles are cold-blooded and scaly.",
+            "Animals are grouped by their traits: mammals feed their babies milk, reptiles are cold-blooded and scaly.",
             "Plants need sunlight, water, and air to grow and make their own food.",
-            "Many animals go through a life cycle, like a butterfly changing from egg to caterpillar to adult.",
+            "Many animals go through a life cycle with different stages, like a butterfly changing from egg to caterpillar to adult.",
             "Herbivores eat only plants, carnivores eat only animals, and omnivores eat both.",
           ],
-          example: { problem: "Is a dolphin a mammal or a fish?", solution: "A mammal — dolphins breathe air and feed their babies milk." },
+          example: { problem: "Is a dolphin a mammal or a fish?", solution: "A mammal — dolphins breathe air and feed their babies milk, just like other mammals." },
         },
         earth_science: {
           title: "Earth & Weather", emoji: "🌍",
           intro: "Earth science looks at our planet — its air, water, weather, and the sky above us.",
           points: [
             "The atmosphere is the layer of air surrounding Earth that we breathe.",
-            "Weather is what's happening right now; climate is the usual pattern over a long time.",
+            "Weather is what's happening outside right now (rain, sun); climate is the usual weather pattern over a long time.",
             "Rain happens when water falls from clouds back down to the ground.",
             "The seasons repeat in the same order every year: winter, spring, summer, fall.",
           ],
@@ -891,7 +1567,7 @@
           intro: "Physical science explores matter (what things are made of) and simple machines that make work easier.",
           points: [
             "Matter comes in three main states: solid, liquid, and gas.",
-            "Water freezes into solid ice when cold, and melts back into liquid when warm.",
+            "Water freezes into solid ice when it gets cold enough, and melts back into liquid when it warms up.",
             "Metal is a good conductor of heat, meaning heat moves through it easily.",
             "A lever is a simple machine — a bar that pivots on a point to help lift or move things.",
           ],
@@ -904,9 +1580,9 @@
           intro: "Living things depend on each other and their environment through food chains and ecosystems.",
           points: [
             "An ecosystem is all the living things in an area interacting with their environment.",
-            "In a food chain, energy starts with the sun, moves to plants (producers), then to animals.",
-            "Decomposers break down dead plants and animals and return nutrients to the soil.",
-            "The heart pumps blood, delivering the oxygen and nutrients living things need.",
+            "In a food chain, energy starts with the sun, moves to plants (producers), then to animals that eat them.",
+            "Carnivores eat other animals; decomposers break down dead plants and animals and return nutrients to the soil.",
+            "The heart pumps blood through the body, delivering the oxygen and nutrients living things need.",
           ],
           example: { problem: "What is the original source of energy for almost all food chains?", solution: "The sun — plants use its energy to grow, and that energy passes up the food chain." },
         },
@@ -916,8 +1592,8 @@
           points: [
             "Igneous rock forms when melted rock (lava or magma) cools and hardens.",
             "Sedimentary rock forms when layers of sediment are pressed together over time.",
-            "The water cycle: water evaporates, forms clouds, and falls back down as rain.",
-            "Earth's rotation causes day and night; the moon's gravity causes ocean tides.",
+            "The water cycle describes water evaporating, forming clouds, and falling back down as rain.",
+            "Earth's rotation on its axis causes day and night; the moon's gravity causes ocean tides.",
           ],
           example: { problem: "What forms when melted rock cools and hardens?", solution: "Igneous rock." },
         },
@@ -926,8 +1602,8 @@
           intro: "Physical science this year covers forces that push and pull, plus different sources of energy.",
           points: [
             "Gravity is the force that pulls objects toward the Earth.",
-            "Friction is a force that slows down objects rubbing against each other.",
-            "Renewable energy sources, like solar power, won't run out; fossil fuels will.",
+            "Friction is a force that slows down or resists moving objects rubbing against each other.",
+            "Renewable energy sources, like solar power, won't run out; fossil fuels like coal and oil will.",
             "Magnets attract certain metals, like iron and steel, but not wood or plastic.",
           ],
           example: { problem: "What force pulls a dropped ball toward the ground?", solution: "Gravity." },
@@ -938,10 +1614,10 @@
           title: "Body Systems & Adaptations", emoji: "🌱",
           intro: "Your body is made of systems working together, and living things have special features that help them survive.",
           points: [
-            "The digestive system (stomach, intestines) breaks down food for energy.",
-            "The respiratory system (lungs) brings in oxygen; the circulatory system moves blood around.",
+            "The digestive system (including the stomach and intestines) breaks down food for energy.",
+            "The respiratory system (lungs) brings oxygen into the body; the circulatory system (heart, arteries, veins) moves blood around.",
             "Photosynthesis is how plants use sunlight to make food, releasing oxygen as a byproduct.",
-            "An adaptation is a feature that helps a living thing survive, like a cactus's water-storing stem.",
+            "An adaptation is a feature that helps a living thing survive in its environment, like a cactus's thick, waxy stem storing water.",
           ],
           example: { problem: "What gas do plants release during photosynthesis?", solution: "Oxygen." },
         },
@@ -960,12 +1636,12 @@
           title: "Matter & Changes", emoji: "⚙️",
           intro: "Matter can mix, dissolve, and change — sometimes in ways you can undo, and sometimes not.",
           points: [
-            "A mixture (like sand and water) combines substances that don't chemically bond and can be separated.",
-            "A solution (like salt water) is a mixture where one substance fully dissolves into another.",
-            "A physical change (like freezing water) changes form but not the substance — often reversible.",
+            "A mixture (like sand and water) combines substances that don't chemically bond and can usually be separated.",
+            "A solution (like salt dissolved in water) is a mixture where one substance fully dissolves into another.",
+            "A physical change (like freezing water) changes form but not the substance itself — it can often be reversed.",
             "A chemical change (like burning wood) creates a new substance and usually can't be undone.",
           ],
-          example: { problem: "Is freezing water a physical or chemical change?", solution: "Physical — it's still water, just solid; melting it back reverses the change." },
+          example: { problem: "Is freezing water a physical or chemical change?", solution: "Physical — it's still water, just in solid form; melting it back reverses the change." },
         },
       },
       6: {
@@ -976,7 +1652,7 @@
             "The cell is the basic building block of all living things.",
             "Plant cells have a rigid cell wall for structure; animal cells do not.",
             "Mitochondria are the 'powerhouse' of the cell — they convert nutrients into usable energy.",
-            "Taxonomy classifies life from broad to specific: kingdom, phylum, class, order, family, genus, species.",
+            "Taxonomy classifies living things from broad to specific: kingdom, phylum, class, order, family, genus, species.",
           ],
           example: { problem: "What structure do plant cells have that animal cells don't?", solution: "A cell wall — it gives the plant cell a rigid structure." },
         },
@@ -998,7 +1674,7 @@
             "Conduction transfers heat through direct contact, like heat moving along a metal spoon.",
             "Convection transfers heat through the movement of a fluid, like warm air rising in a room.",
             "In the scientific method, after forming a hypothesis, scientists test it with an experiment.",
-            "The independent variable is the one factor a scientist deliberately changes in an experiment.",
+            "The independent variable is the one factor a scientist deliberately changes during an experiment.",
           ],
           example: { problem: "How does heat move through a metal spoon sitting in hot soup?", solution: "By conduction — heat transfers through the direct contact of the metal." },
         },
